@@ -7,15 +7,22 @@ export function cleanInput(input: string): string[] {
   return words;
 }
 
-export function startREPL(state: State) {
+export async function startREPL(state: State) {
   const rl = state.readline;
   rl.prompt();
-  rl.on("line", (line) => {
+  rl.on("line", async (line) => {
     const input = cleanInput(line)[0];
     const cmd = state.registry[input];
     if (!input) {
-    } else if (cmd) {
-      cmd.callback(state);
+      rl.prompt();
+      return;
+    }
+    if (cmd) {
+      try {
+        await cmd.callback(state);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : error);
+      }
     } else {
       console.log("Unknown command");
     }

@@ -3,8 +3,12 @@ import { initState } from "./state.js";
 
 const state = initState();
 
-function main() {
-  startREPL(state);
+async function main() {
+  try {
+    await startREPL(state);
+  } catch {
+    throw new Error("Something failed!");
+  }
 }
 
 main();
