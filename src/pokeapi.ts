@@ -1,21 +1,47 @@
+import { Cache } from "./pokecache.js";
+
 export class PokeAPI {
   private static readonly baseURL = "https://pokeapi.co/api/v2";
+
+  cache = new Cache(300_000);
+
+  closeCache() {
+    this.cache.stopReapLoop();
+  }
 
   async fetchLocations(pageURL?: string): Promise<ShallowLocations> {
     const url = pageURL ?? `${PokeAPI.baseURL}/location-area/`;
     const options = { method: "GET" };
-    const response = await fetch(url, options);
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
+    const cacheEntry = this.cache.get<ShallowLocations>(url);
+    if (cacheEntry === undefined) {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        throw new Error(`Response status: ${response.status}`);
+      } else {
+        const data: ShallowLocations = await response.json();
+        this.cache.add(url, data);
+        return data;
+      }
     } else {
-      const data = await response.json();
-      return data;
+      return cacheEntry;
     }
   }
 
-  //async fetchLocation(locationName: string): Promise<Location> {
-  // implement this
-  //}
+  async fetchLocation(name: string): Promise<Location> {
+    const url = `${PokeAPI.baseURL}/location-area/${name}`;
+    const options = { method: "GET" };
+    const cacheEntry = this.cache.get<Location>(url);
+    if (cacheEntry !== undefined) {
+      return cacheEntry;
+    }
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      throw new Error(`Response status: ${response.status}`);
+    }
+    const data: Location = await response.json();
+    this.cache.add(url, data);
+    return data;
+  }
 }
 
 export type ShallowLocations = {
@@ -29,5 +55,19 @@ export type ShallowLocations = {
 };
 
 export type Location = {
-  // add properties here
+  pokemon_encounters: {
+    pokemon: {
+      name: string;
+    };
+  }[];
 };
+
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}

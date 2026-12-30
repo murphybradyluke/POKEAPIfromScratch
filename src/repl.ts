@@ -11,15 +11,16 @@ export async function startREPL(state: State) {
   const rl = state.readline;
   rl.prompt();
   rl.on("line", async (line) => {
-    const input = cleanInput(line)[0];
-    const cmd = state.registry[input];
-    if (!input) {
+    const words = cleanInput(line);
+    const [first, ...rest] = words;
+    if (!first) {
       rl.prompt();
       return;
     }
+    const cmd = state.registry[first];
     if (cmd) {
       try {
-        await cmd.callback(state);
+        await cmd.callback(state, ...rest);
       } catch (error) {
         console.error(error instanceof Error ? error.message : error);
       }
